@@ -2165,7 +2165,10 @@ function startGameFromIntroHelp() {
     }
     function navForwardGlobal() {
       if (exitConfirmOpen) return;
-      if (isModalOpen()) { document.getElementById("modal-button").click(); return; }
+      // [버그 수정] 결과 팝업(라운드클리어/타임오버/미션컴플리트)이 떠 있을 때 앞으로(▶)를 누르면
+      // 그 팝업의 기본 버튼(Next Round!/Try Again!/Finish!)이 눌려 결과를 못 본 채 팝업이 사라졌다.
+      // How to Play 팝업도 ▶로 닫히지 않게 한다 - 팝업이 떠 있으면 종류와 상관없이 아무 동작도 하지 않는다.
+      if (isModalOpen()) return;
       const screen = getCurrentScreenId();
       switch (screen) {
         case "title-screen": clickStartFromTitle(); break;
@@ -2174,6 +2177,20 @@ function startGameFromIntroHelp() {
         default: break; // subcategory-container: 단원을 눌러야 이동 / game-body: 다음 단계 없음
       }
     }
+    // [추가] 앞으로(▶)가 아무 동작도 하지 않는 상태(게임 중, 모든 팝업, 단원 목록)에서는
+    // 눌러도 반응 없는 버튼이 멀쩡해 보이지 않도록 흐리게(disabled) 표시한다.
+    function updateNavForwardState() {
+      const btn = document.getElementById("nav-forward-btn");
+      if (!btn) return;
+      let off;
+      if (isModalOpen()) off = true;
+      else {
+        const screen = getCurrentScreenId();
+        off = (screen === "game-body" || screen === "subcategory-container");
+      }
+      if (btn.disabled !== off) btn.disabled = off;
+    }
+    setInterval(updateNavForwardState, 200);
     // [수정] 상단 물음표(?)는 어느 화면에서 누르든 실제 게임 화면에서 누를 때와 동일한
     // 팝업(openHelp의 간단한 목록형 팝업)을 보여준다. 타이틀 화면 자체의 큰 "How to Play"
     // 버튼(openHelpFromTitle)은 기존 전체 화면 설명 그대로 유지한다.
