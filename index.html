@@ -2102,11 +2102,16 @@ function startGameFromIntroHelp() {
     /* [추가] 상단 고정 네비게이션(홈/뒤로/앞으로/How to Play) 공용 디스패처
        - 현재 어떤 화면이 보이고 있는지에 따라 알맞은 이동 함수로 연결한다 */
     function getCurrentScreenId() {
-      const ids = ["title-screen", "intro-container", "category-container", "subcategory-container", "game-body"];
-      for (const id of ids) {
+      // [버그 수정] 인라인 style 이 아니라 실제로 보이는지(computed display)로 판단한다.
+      // category/subcategory 는 CSS 로 display:none 인데 인라인 style 은 비어 있어서
+      // 게임 중에도 '보이는 화면'으로 잘못 잡혔다. 게임판이 보이면 가장 먼저 game-body 를 돌려준다.
+      const shown = (id) => {
         const el = document.getElementById(id);
-        if (el && el.style.display !== "none") return id;
-      }
+        return !!el && getComputedStyle(el).display !== "none";
+      };
+      if (shown("game-wrapper") && shown("game-body")) return "game-body";
+      const ids = ["title-screen", "intro-container", "category-container", "subcategory-container"];
+      for (const id of ids) if (shown(id)) return id;
       return "title-screen";
     }
     // [추가] 팝업(모달)이 열려있는 동안엔 game-header/game-body가 함께 숨겨져서
@@ -2122,6 +2127,7 @@ function startGameFromIntroHelp() {
       return isModalOpen() && document.getElementById("modal-content").classList.contains("modal-help-style");
     }
     function navHomeGlobal() {
+      if (exitConfirmOpen) return; // 확인창이 이미 떠 있으면 중복 호출 방지
       // [수정] 홈은 팝업 종류와 상관없이 항상 완전히 처음 화면으로 나가야 한다 - 단, 게임
       // 화면 위에서 열린 팝업(도움말이든 라운드클리어/타임오버 같은 결과 팝업이든)이 떠 있는
       // 상태에서 곧장 나가버리면 확인 없이 그 라운드 결과/풀던 문제가 사라지므로, 그때는 먼저
@@ -2139,6 +2145,7 @@ function startGameFromIntroHelp() {
       goHomeFromSelection();
     }
     function navBackGlobal() {
+      if (exitConfirmOpen) return;
       if (isModalOpen()) {
         // 도움말 팝업은 닫아도 잃을 진행이 없으니 그냥 닫고 하던 게임을 이어간다.
         // [수정] 라운드클리어/타임오버 같은 결과 팝업은 곧장 나가버리면
@@ -2157,6 +2164,7 @@ function startGameFromIntroHelp() {
       }
     }
     function navForwardGlobal() {
+      if (exitConfirmOpen) return;
       if (isModalOpen()) { document.getElementById("modal-button").click(); return; }
       const screen = getCurrentScreenId();
       switch (screen) {
@@ -2170,6 +2178,7 @@ function startGameFromIntroHelp() {
     // 팝업(openHelp의 간단한 목록형 팝업)을 보여준다. 타이틀 화면 자체의 큰 "How to Play"
     // 버튼(openHelpFromTitle)은 기존 전체 화면 설명 그대로 유지한다.
     function navHtpGlobal() {
+      if (exitConfirmOpen) return;
       // [버그 수정] 결과 팝업(라운드클리어/타임오버/미션컴플리트)이 떠 있을 때 ?를 누르면
       // 도움말 대신 그 팝업의 기본 버튼(Next Round!/Try Again!/Play Again!)이 눌려버렸다.
       // 도움말 팝업일 때만 "?로 닫기"를 허용하고, 결과 팝업 위에서는 아무 동작도 하지 않는다.
@@ -2748,7 +2757,7 @@ gridData = Array(rows).fill(null).map(() => Array(cols).fill(null));
     }
 
     function handleCellClick(r, c) {
-  if (isHelpOpen) return;
+  if (isHelpOpen || exitConfirmOpen) return;
   const last = currentSelection[currentSelection.length - 1];
   
   if (!last) { 
