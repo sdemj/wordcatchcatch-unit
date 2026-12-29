@@ -1794,9 +1794,6 @@ window.removeWhiteBackground = function (imgEl, opts) {
     let pendingResultTimerId = null; // 라운드클리어·게임오버 지연 표시용, 화면 나갈 때 취소 대상
     let pendingUiTimeoutIds = []; // 타이머 피드백·힌트·컨페티 등 화면 나갈 때 취소해야 할 setTimeout id 모음
     let modalHistoryPushed = false; // 팝업이 열려있는 동안 뒤로가기로 닫을 수 있게 history를 쌓았는지 여부
-    // [추가] How to Play 팝업을 실제 게임 화면(game-body)이 아닌 타이틀/대분류/소분류 화면에서 열었을 때는
-    // 닫을 때 게임판(game-header/game-body)을 억지로 띄우거나 라운드 타이머를 되돌리면 안 되므로 기억해둔다.
-    let modalWasOverGameScreen = false;
 
     // [버그 수정] 화면을 옮긴 뒤에도 setTimeout이 실행되던 문제 방지: 위 배열에 기록해뒀다가
     // exitGameToHome에서 한꺼번에 취소한다.
@@ -2373,15 +2370,6 @@ function showModal(title, isLastRound = false, type = "clear") {
   const modalButton = document.getElementById("modal-button");
   const modalBody = document.getElementById("modal-body");
 
-  // [수정] 게임 결과 팝업(clear/gameover)은 항상 실제 게임 화면 위에서만 열리지만, How to Play
-  // 팝업은 이제 타이틀/대분류/소분류 화면에서도 같은 방식으로 열 수 있다. 게임 화면일 때만
-  // game-header/game-body를 숨기고, closeModal()에서도 그때만 다시 보이도록 기억해둔다.
-  modalWasOverGameScreen = getCurrentScreenId() === "game-body";
-  if (modalWasOverGameScreen) {
-    document.getElementById("game-header").style.display = "none";
-    document.getElementById("game-body").style.display = "none";
-  }
-
   const modalTitleEl = document.getElementById("modal-title");
   const hasTrophy = /🏆/.test(title);
   modalTitleEl.textContent = title.replace(/\s*🏆\s*/g, '').trim();
@@ -2478,12 +2466,6 @@ let ignorePopstate = 0, pushDeferred = false;
 
     function closeModal() {
       document.getElementById("modal-overlay").style.display = "none";
-      // [수정] 타이틀/대분류/소분류 화면에서 연 How to Play 팝업은 게임판을 가린 적이 없으므로
-      // 닫을 때도 game-header/game-body를 억지로 띄우지 않는다(showModal에서 실제로 숨겼을 때만 복원).
-      if (modalWasOverGameScreen) {
-        document.getElementById("game-header").style.display = "flex";
-        document.getElementById("game-body").style.display = "flex";
-      }
       if (modalHistoryPushed) {
         modalHistoryPushed = false;
         ignorePopstate++;

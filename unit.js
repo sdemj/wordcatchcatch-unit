@@ -38,9 +38,15 @@
   }
   function image(en, grade) {
     grade = grade || (current && current.grade);
-    var list = media.image[grade] || {};
-    var f = list[String(en || '').trim().replace(/\.$/, '').replace(/ /g, '_').toLowerCase()];
-    return f ? 'unit_image/grade' + grade + '/' + encodeURIComponent(f) + '.png' : null;
+    var key = String(en || '').trim().replace(/\.$/, '').replace(/ /g, '_').toLowerCase();
+    var f = (media.image[grade] || {})[key];
+    if (f) return 'unit_image/grade' + grade + '/' + encodeURIComponent(f) + '.png';
+    // 현재 학년 폴더에 그림이 없으면 다른 학년 폴더에서 찾는다
+    for (var g in media.image) {
+      f = (media.image[g] || {})[key];
+      if (f) return 'unit_image/grade' + g + '/' + encodeURIComponent(f) + '.png';
+    }
+    return null;
   }
 
   // "Lesson 1. Hi, I'm Olly" → { lesson: "Lesson 1", name: "Hi, I'm Olly" }
